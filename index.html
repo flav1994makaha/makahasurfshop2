@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Makaha Surf Shop | Tienda Oficial</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@300;400;700;900&display=swap');
+
+:root{
+--makaha-blue:#001f3f;
+--makaha-red:#ff4136;
+}
+
+body{font-family:'Inter',sans-serif;overflow-x:hidden;scroll-behavior:smooth;}
+.heading-font{font-family:'Archivo Black',sans-serif;}
+
+.hero-bg{
+background:linear-gradient(rgba(0,31,63,0.4),rgba(0,31,63,0.6)),
+url('https://images.unsplash.com/photo-1502680390469-be75c86b636f?auto=format&fit=crop&w=1920&q=80');
+background-size:cover;
+background-position:center;
+height:80vh;
+}
+
+.category-card{transition:.4s;cursor:pointer;border-radius:12px;overflow:hidden;}
+.category-card:hover{transform:translateY(-6px);}
+
+.sidebar-ui{transition:.4s;z-index:1000;}
+.hidden-sidebar{transform:translateX(100%);}
+</style>
+</head>
+
+<body class="bg-gray-50">
+
+<nav class="bg-white border-b sticky top-0 z-50 h-20 flex items-center px-6 justify-between">
+<h1 class="text-2xl heading-font text-[#001f3f] cursor-pointer" onclick="navigateTo('inicio')">
+MAKAHA <span class="text-[#ff4136]">SURF SHOP</span>
+</h1>
+<button onclick="toggleCart()" class="relative">
+<i class="fa-solid fa-cart-shopping text-xl"></i>
+<span id="cart-count" class="absolute -top-2 -right-2 bg-[#ff4136] text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">0</span>
+</button>
+</nav>
+
+<main id="main-content"></main>
+
+<div id="cart-sidebar" class="fixed inset-y-0 right-0 w-full max-w-md bg-white shadow-2xl sidebar-ui hidden-sidebar p-6 flex flex-col">
+<div class="flex justify-between mb-6">
+<h2 class="text-xl heading-font">Carrito</h2>
+<button onclick="toggleCart()"><i class="fa-solid fa-times"></i></button>
+</div>
+<div id="cart-items" class="flex-grow space-y-4"></div>
+<div class="border-t pt-4">
+<div class="flex justify-between font-bold text-lg mb-4">
+<span>Total</span>
+<span id="cart-total">$0.00</span>
+</div>
+</div>
+</div>
+
+<script>
+let cart=[];
+
+const products_db={
+tablas:[
+{id:1,name:"Shortboard Pro 6'0",price:590,img:"https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&w=400"},
+{id:2,name:"Fish Classic 5'8",price:550,img:"https://images.unsplash.com/photo-1531722569936-825d3dd91b15?auto=format&w=400"}
+]
+};
+
+function navigateTo(page){
+if(page==='inicio'){renderHome();}
+else if(page==='checkout'){renderCheckout();}
+else{renderProducts();}
+window.scrollTo(0,0);
+}
+
+function renderHome(){
+document.getElementById("main-content").innerHTML=`
+<header class="hero-bg flex items-center justify-center text-center text-white">
+<div>
+<h2 class="mb-4 uppercase tracking-widest text-sm">Desde 1990</h2>
+<h1 class="text-6xl heading-font mb-8">THE SURF SPIRIT</h1>
+<button onclick="navigateTo('productos')" class="bg-[#ff4136] px-8 py-3 uppercase font-bold">Ver Catálogo</button>
+</div>
+</header>
+`;
+}
+
+function renderProducts(){
+let html=products_db.tablas.map(p=>`
+<div class="bg-white p-4 shadow">
+<img src="${p.img}" class="w-full h-64 object-cover mb-4">
+<h3 class="font-bold text-sm uppercase">${p.name}</h3>
+<div class="flex justify-between items-center mt-4">
+<span class="text-[#ff4136] font-bold">$${p.price}</span>
+<button onclick="addToCart(${p.id})" class="bg-black text-white px-3 py-1 text-xs uppercase">Añadir</button>
+</div>
+</div>
+`).join("");
+
+document.getElementById("main-content").innerHTML=`
+<section class="py-16 max-w-6xl mx-auto px-6">
+<h2 class="text-4xl heading-font mb-10">Productos</h2>
+<div class="grid md:grid-cols-3 gap-6">${html}</div>
+</section>
+`;
+}
+
+function addToCart(id){
+const product=products_db.tablas.find(p=>p.id===id);
+const existing=cart.find(item=>item.id===id);
+if(existing){
+existing.qty+=1;
+}else{
+cart.push({...product,qty:1});
+}
+updateCart();
+toggleCart();
+}
+
+function updateCart(){
+const count=document.getElementById("cart-count");
+const items=document.getElementById("cart-items");
+const total=document.getElementById("cart-total");
+
+count.innerText=cart.reduce((acc,item)=>acc+item.qty,0);
+
+let sum=0;
+
+items.innerHTML=cart.map(item=>{
+sum+=item.price*item.qty;
+return`
+<div class="border-b pb-4">
+<div class="flex gap-4">
+<img src="${item.img}" class="w-16 h-20 object-cover">
+<div class="flex-grow">
+<h4 class="text-xs font-bold uppercase">${item.name}</h4>
+<p class="text-[#ff4136] font-bold">$${item.price}</p>
+
+<div class="flex items-center gap-2 mt-2">
+<button onclick="changeQty(${item.id},-1)" class="px-2 bg-gray-200">-</button>
+<span>${item.qty}</span>
+<button onclick="changeQty(${item.id},1)" class="px-2 bg-gray-200">+</button>
+<button onclick="removeItem(${item.id})" class="ml-4 text-red-500 text-xs">Eliminar</button>
+</div>
+
+</div>
+</div>
+</div>
+`;
+}).join("");
+
+total.innerText="$"+sum.toFixed(2);
+
+if(cart.length>0){
+items.innerHTML+=`<button onclick="navigateTo('checkout')" class="w-full mt-6 bg-[#ff4136] text-white py-2 uppercase font-bold">Comprar</button>`;
+}
+}
+
+function changeQty(id,amount){
+const item=cart.find(i=>i.id===id);
+if(!item)return;
+item.qty+=amount;
+if(item.qty<=0){
+cart=cart.filter(i=>i.id!==id);
+}
+updateCart();
+}
+
+function removeItem(id){
+cart=cart.filter(i=>i.id!==id);
+updateCart();
+}
+
+function toggleCart(){
+document.getElementById("cart-sidebar").classList.toggle("hidden-sidebar");
+}
+
+function renderCheckout(){
+if(cart.length===0){navigateTo('inicio');return;}
+
+let sum=0;
+let summary=cart.map(item=>{
+sum+=item.price*item.qty;
+return`
+<div class="flex justify-between border-b py-2">
+<span>${item.name} x${item.qty}</span>
+<span>$${(item.price*item.qty).toFixed(2)}</span>
+</div>
+`;
+}).join("");
+
+document.getElementById("main-content").innerHTML=`
+<section class="max-w-3xl mx-auto py-16 px-6">
+<h2 class="text-3xl heading-font mb-8">Finalizar Compra</h2>
+
+<div class="bg-white p-6 shadow mb-8">
+${summary}
+<div class="flex justify-between font-bold text-lg mt-4">
+<span>Total</span>
+<span>$${sum.toFixed(2)}</span>
+</div>
+</div>
+
+<form onsubmit="submitOrder(event)" class="space-y-4 bg-white p-6 shadow">
+<input required type="text" placeholder="NOMBRE" class="w-full border p-3">
+<input required type="text" placeholder="APELLIDOS" class="w-full border p-3">
+<input required type="text" placeholder="DIRECCION" class="w-full border p-3">
+<input required type="tel" placeholder="CELULAR" class="w-full border p-3">
+<button class="w-full bg-black text-white py-3 uppercase font-bold">Enviar Pedido</button>
+</form>
+</section>
+`;
+}
+
+function submitOrder(e){
+e.preventDefault();
+alert("UNO DE NUESTROS ASESORES SE COMUNICARAN CONTIGO EN LA BREVEDAD POSIBLE PARA COMPLETAR EL PEDIDO, MUCHAS GRACIAS POR SU PREFERENCIA!");
+cart=[];
+setTimeout(()=>{
+navigateTo('inicio');
+},1500);
+}
+
+window.onload=renderHome;
+</script>
